@@ -10,7 +10,7 @@ Indirizzo: https://relazionipdf2testo.github.io/
 ## Come funziona
 
 1. **Carica**: il PDF viene aperto con PDF.js. Per ogni pagina si capisce se il testo è già nel file (PDF digitale) o se è una scansione. Le scansioni vengono raddrizzate (profilo di proiezione); su richiesta vengono proposte le zone da non leggere (loghi, timbri, firme). Uno strato di testo invisibile messo dallo scanner non conta: quella pagina viene riletta con l'OCR.
-2. **Controlla le pagine**: con lo strumento *Copri* si escludono altre parti; con *Tabella* si segnalano le tabelle e si sistemano le linee delle colonne.
+2. **Controlla le pagine**: ogni pagina si può ruotare (a sinistra, a destra, sottosopra) o specchiare, anche tutte insieme; le zone già disegnate seguono la pagina. Con lo strumento *Copri* si escludono altre parti; con *Tabella* si segnalano le tabelle e si sistemano le linee delle colonne.
 3. **Testo pronto**: per le pagine digitali il testo si prende direttamente dal PDF; per le scansioni si usa l'OCR di Tesseract.js (modello italiano incluso nel sito). Il documento e il testo scorrono insieme; le parole incerte dell'OCR, soprattutto i numeri, sono evidenziate in giallo. Il testo si può copiare o scaricare in Word (.docx) o Markdown (.md).
 
 I documenti restano nell'archivio del browser (IndexedDB) e si cancellano da soli 30 giorni dopo l'ultima apertura.

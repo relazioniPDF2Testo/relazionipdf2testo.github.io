@@ -94,6 +94,17 @@
             <p class="info" id="info"></p>
             <button class="btn" id="undo" type="button">Annulla l'ultima</button>
             <button class="btn" id="addCol" type="button" hidden>Aggiungi una colonna</button>
+            <div class="orient">
+              <p class="lab">Orientamento della pagina</p>
+              <div class="orient-grid">
+                <button class="btn mini" type="button" data-op="L"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M4 11a8 8 0 1 1 2.3 5.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 5v6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Ruota a sinistra</button>
+                <button class="btn mini" type="button" data-op="R"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M20 11a8 8 0 1 0-2.3 5.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Ruota a destra</button>
+                <button class="btn mini wide" type="button" data-op="U"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M5 12a7 7 0 0 1 12-5l2 2M19 5v4h-4M19 12a7 7 0 0 1-12 5l-2-2M5 19v-4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Gira sottosopra</button>
+                <button class="btn mini quiet" type="button" data-op="H"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M12 3v18" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/><path d="M9 7H4l5 10zM15 7h5l-5 10z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Specchia destra/sinistra</button>
+                <button class="btn mini quiet" type="button" data-op="V"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M3 12h18" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/><path d="M7 9V4l10 5zM7 15v5l10-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Specchia su/giù</button>
+              </div>
+              <label class="pick"><input type="checkbox" id="orientAll"> Applica a tutte le pagine</label>
+            </div>
             <div class="pager">
               <button class="btn sq" id="prev" type="button" aria-label="Pagina prima">‹</button>
               <span id="pageNo"></span>

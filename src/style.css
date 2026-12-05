@@ -156,6 +156,12 @@ button { font: inherit; }
 .tool.on[data-mode='tabella'] { border-color: var(--table); background: var(--table-wash); }
 .hint { margin: 8px 0 0; font-size: 18px; }
 .info { margin: 0 0 6px; font-size: 15px; color: var(--ink2); }
+.orient { border-top: 1px solid var(--line-soft); padding-top: 10px; margin-top: 4px; }
+.orient .lab { margin: 0 0 8px; }
+.orient-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.orient-grid .btn { height: auto; min-height: 44px; padding: 6px 8px; font-size: 14px; line-height: 1.2; gap: 6px; justify-content: flex-start; text-align: left; }
+.orient-grid .btn svg { flex: none; }
+.orient-grid .btn.wide { grid-column: 1 / -1; justify-content: center; }
 .pager { display: flex; align-items: center; justify-content: space-between; margin: 10px 0; }
 .side .btn.big { margin-top: 4px; }
 

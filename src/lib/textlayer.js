@@ -3,6 +3,7 @@
 // paragrafi e tabelle dalle posizioni dei pezzi di testo.
 import * as pdfjs from 'pdfjs-dist';
 import { joinLines, fixLigatures, looksGarbled, endsParagraph } from './text.js';
+import { orientOf, mapRect, mirrorCols } from './orient.js';
 
 const SHOW_TEXT = new Set([pdfjs.OPS.showText, pdfjs.OPS.showSpacedText, pdfjs.OPS.nextLineShowText, pdfjs.OPS.nextLineSetSpacingShowText]);
 
@@ -30,8 +31,8 @@ export async function hasVisibleText(page) {
 const inside = (cx, cy, r) => cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h;
 
 // Pezzi di testo della pagina in coordinate normalizzate [0, 1].
-async function pieces(page) {
-  const vp = page.getViewport({ scale: 1 });
+async function pieces(page, o) {
+  const vp = page.getViewport({ scale: 1, rotation: (page.rotate + (o.r || 0)) % 360 });
   const tc = await page.getTextContent();
   const out = [];
   for (const it of tc.items) {
@@ -125,9 +126,13 @@ function toTable(ps, tb) {
 }
 
 export async function readDigitalPage(pdf, n, page) {
+  const o = orientOf(page);
   const pg = await pdf.getPage(n);
-  const ps = await pieces(pg);
+  const ps = await pieces(pg, o);
   pg.cleanup();
+  // Se la pagina è mostrata specchiata, il testo si ricostruisce nel verso giusto
+  // e si specchiano invece le zone; i riquadri dei paragrafi tornano poi nel verso mostrato.
+  if (o.m) page = { ...page, covers: page.covers.map((r) => mapRect(r, 'H')), tables: page.tables.map((t) => ({ ...mapRect(t, 'H'), cols: mirrorCols(t.cols) })) };
   const center = (p) => [(p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2];
   const kept = ps.filter((p) => { const [cx, cy] = center(p); return !page.covers.some((r) => inside(cx, cy, r)); });
   const free = kept.filter((p) => { const [cx, cy] = center(p); return !page.tables.some((r) => inside(cx, cy, r)); });
@@ -136,6 +141,7 @@ export async function readDigitalPage(pdf, n, page) {
     const inT = kept.filter((p) => { const [cx, cy] = center(p); return inside(cx, cy, tb); });
     if (inT.length) items.push(toTable(inT, tb));
   }
+  if (o.m) items.forEach((it) => { it.box = mapRect(it.box, 'H'); });
   items.sort((a, b) => a.box.y - b.box.y);
   return items;
 }

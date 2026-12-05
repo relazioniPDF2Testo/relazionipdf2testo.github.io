@@ -4,6 +4,7 @@ import './style.css';
 import { registerSW } from 'virtual:pwa-register';
 import { openPdf, preparePage, pageForOcr } from './lib/pdf.js';
 import { canvasToBlob } from './lib/image.js';
+import { orientOf, applyOp, mapRect, mirrorCols } from './lib/orient.js';
 import { readPage, warmUp } from './lib/ocr.js';
 import { readDigitalPage } from './lib/textlayer.js';
 import { tokensToHtml, fixLigatures } from './lib/text.js';
@@ -273,8 +274,8 @@ const LEVELS = [1, 1.5, 2, 3, 4];
 // Oltre il 100% l'anteprima non basta: si rende la pagina a piena risoluzione (una volta sola).
 function hiRes(i) {
   if (!S.hi[i]) {
-    const pdf = S.pdf, sk = S.doc.pages[i].skew;
-    S.hi[i] = pageForOcr(pdf, i + 1, sk).then((c) => canvasToBlob(c, 'image/jpeg', 0.9)).then((b) => URL.createObjectURL(b)).catch(() => null);
+    const pdf = S.pdf, pg = S.doc.pages[i];
+    S.hi[i] = pageForOcr(pdf, i + 1, pg.skew, orientOf(pg)).then((c) => canvasToBlob(c, 'image/jpeg', 0.9)).then((b) => URL.createObjectURL(b)).catch(() => null);
   }
   return S.hi[i];
 }
@@ -480,6 +481,48 @@ $('addCol').addEventListener('click', () => {
   t.cols.sort((a, b) => a - b);
   changed();
 });
+// ---------- orientamento: ruota e capovolgi ----------
+async function turnPages(op) {
+  if (S.busy) return;
+  const d = S.doc;
+  const list = $('orientAll').checked ? d.pages.map((_, i) => i) : [S.cur];
+  S.busy = true;
+  renderTabs();
+  document.querySelectorAll('.orient-grid .btn').forEach((b) => { b.disabled = true; });
+  try {
+    for (let k = 0; k < list.length; k++) {
+      const i = list[k], p = d.pages[i];
+      $('straight').classList.remove('warn');
+      $('straight').textContent = list.length > 1 ? `Giro la pagina ${i + 1} (${k + 1} di ${list.length})…` : 'Giro la pagina…';
+      const o = applyOp(orientOf(p), op);
+      const fresh = await preparePage(S.pdf, i + 1, o, !!p.digital);
+      // le zone seguono la pagina; con una rotazione le tabelle si ridisegnano (le colonne diventano righe)
+      p.covers = p.covers.map((r) => mapRect(r, op));
+      p.tables = op === 'H' || op === 'U' ? p.tables.map((t) => ({ ...mapRect(t, op), cols: mirrorCols(t.cols) }))
+        : op === 'V' ? p.tables.map((t) => mapRect(t, 'V')) : [];
+      Object.assign(p, { o, skew: fresh.skew, ratio: fresh.ratio, preview: fresh.preview, found: fresh.covers });
+      S.hist[i] = [];
+      URL.revokeObjectURL(S.urls[i]);
+      S.urls[i] = URL.createObjectURL(p.preview);
+      S.imgs[i] = Object.assign(new Image(), { src: S.urls[i] });
+      if (S.hi[i]) { S.hi[i].then((u) => u && URL.revokeObjectURL(u)); delete S.hi[i]; }
+      const th = $('thumbs').querySelector(`.th[data-i="${i}"] img`);
+      if (th) th.src = S.urls[i];
+    }
+    if (d.result) d.stale = true;
+    saveSoon();
+  } catch (e) {
+    console.error(e);
+  } finally {
+    S.busy = false;
+    document.querySelectorAll('.orient-grid .btn').forEach((b) => { b.disabled = false; });
+    renderTabs();
+    showPage(S.cur);
+    updateReadButton();
+  }
+}
+document.querySelectorAll('.orient-grid .btn').forEach((b) => b.addEventListener('click', () => turnPages(b.dataset.op)));
+
 $('prev').addEventListener('click', () => { if (!S.busy && S.cur > 0) showPage(S.cur - 1); });
 $('next').addEventListener('click', () => { if (!S.busy && S.cur < S.doc.pages.length - 1) showPage(S.cur + 1); });
 
@@ -523,7 +566,7 @@ $('read').addEventListener('click', async () => {
       if (d.pages[i].digital) {
         pages[i] = await readDigitalPage(S.pdf, i + 1, d.pages[i]);
       } else {
-        const canvas = await pageForOcr(S.pdf, i + 1, d.pages[i].skew);
+        const canvas = await pageForOcr(S.pdf, i + 1, d.pages[i].skew, orientOf(d.pages[i]));
         pages[i] = await readPage(canvas, d.pages[i], (f) => { scan.style.top = `${Math.min(97, f * 100)}%`; });
       }
       th.classList.remove('reading');

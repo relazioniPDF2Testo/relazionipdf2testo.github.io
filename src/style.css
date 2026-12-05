@@ -61,6 +61,7 @@ button { font: inherit; }
 .tab[aria-disabled='true'] { cursor: default; opacity: .55; }
 .tab:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
 
+.credit { text-align: center; font-size: 14px; color: var(--ink2); padding: 16px 0 0; }
 .sheet { background: var(--paper); border-radius: 12px; padding: 26px 30px 30px; min-height: calc(100vh - 140px); }
 .scr { display: none; }
 .scr.on { display: block; }

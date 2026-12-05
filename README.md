@@ -1,5 +1,7 @@
 # Relazioni, dal PDF al testo
 
+Realizzato da Gianni Di Girolamo.
+
 Sito per trasformare relazioni mediche in PDF (scansionate o digitali) in testo modificabile, Word o Markdown.
 Tutto avviene nel browser: i documenti non vengono mai inviati a un server. Dopo la prima apertura funziona anche senza internet e si può installare come app da Chrome.
 

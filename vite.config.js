@@ -15,9 +15,9 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: false,
       manifest: {
-        name: 'Relazioni, dal PDF al testo',
-        short_name: 'Relazioni',
-        description: 'Trasforma relazioni in PDF in testo, Word o Markdown. Tutto sul computer, anche senza internet.',
+        name: 'Dal PDF al testo',
+        short_name: 'PDF al testo',
+        description: 'Trasforma documenti PDF, scansionati o digitali, in testo, Word o Markdown. Tutto sul computer, anche senza internet.',
         lang: 'it',
         start_url: '/',
         scope: '/',
@@ -32,7 +32,7 @@ export default defineConfig({
       },
       workbox: {
         // tutto ciò che serve per lavorare senza rete: OCR, modello italiano, PDF.js, font
-        globPatterns: ['**/*.{js,mjs,css,html,woff2,png,svg,gz,bcmap,pfb,ttf,webmanifest}'],
+        globPatterns: ['**/*.{js,mjs,css,html,woff2,png,svg,gz,bcmap,pfb,ttf,wasm,icc,webmanifest}'],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         cleanupOutdatedCaches: true,
         navigateFallback: '/index.html',

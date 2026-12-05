@@ -1,32 +1,66 @@
-# Relazioni, dal PDF al testo
+# Dal PDF al testo
+
+**Trasforma un PDF, scansionato o digitale, in testo da correggere, copiare o scaricare in Word e Markdown.
+Tutto succede nel browser: i documenti non lasciano mai il computer, e dopo la prima apertura funziona anche senza internet.**
+
+👉 **[relazionipdf2testo.github.io](https://relazionipdf2testo.github.io/)**
 
 Realizzato da Gianni Di Girolamo.
 
-Sito per trasformare relazioni mediche in PDF (scansionate o digitali) in testo modificabile, Word o Markdown.
-Tutto avviene nel browser: i documenti non vengono mai inviati a un server. Dopo la prima apertura funziona anche senza internet e si può installare come app da Chrome.
+![Il testo letto accanto al documento originale](docs/screenshots/03-testo-pronto.png)
 
-Indirizzo: https://relazionipdf2testo.github.io/
+## Perché
+
+Copiare a mano il testo di un PDF scansionato è lento e porta a errori. I convertitori online invece chiedono di caricare i documenti sui loro server, e con lettere, referti o pratiche personali non va bene.
+Questo sito fa la lettura (OCR) direttamente nel browser, con un'interfaccia pensata per chi non è pratico: tre passi, pulsanti grandi, nessun account.
+
+## Come si usa
+
+| | |
+|---|---|
+| ![Carica il documento](docs/screenshots/01-carica.png) | **1. Carica il documento**<br>Trascina il PDF o sceglilo dal computer. Per ogni pagina il sito capisce da solo se il testo è già nel file (PDF digitale) o se è una scansione da leggere con l'OCR. |
+| ![Controlla le pagine](docs/screenshots/02-controlla-le-pagine.png) | **2. Controlla le pagine**<br>Copri le parti da non leggere (loghi, timbri, intestazioni), segna le tabelle e sistema le colonne, scegli le pagine. Le pagine storte vengono raddrizzate; quelle girate si ruotano, si mettono dritte o si specchiano con un clic. |
+| ![Testo pronto](docs/screenshots/03-testo-pronto.png) | **3. Testo pronto**<br>Il documento e il testo scorrono insieme. Le parole su cui l'OCR è meno sicuro, soprattutto i numeri, sono in giallo. Il testo si corregge lì, poi si copia o si scarica in **Word (.docx)** o **Markdown (.md)**. |
+| ![Oscuramento dei dati personali](docs/screenshots/04-oscuramento.png) | **Oscura i dati personali**<br>"Trova dati personali" individua nomi dopo un titolo, codici fiscali, date e luoghi di nascita, indirizzi, telefoni, email e IBAN; "Oscura la selezione" nasconde qualsiasi altra parte. Nella copia e nei file scaricati al loro posto c'è `[omissis]`. |
+
+## Funzioni
+
+- **PDF digitali e scansioni**: per le pagine digitali il testo si prende così com'è, esatto e immediato; per le scansioni c'è l'OCR in italiano. Uno strato di testo invisibile messo dallo scanner non conta, perché è spesso impreciso: quella pagina viene riletta.
+- **Immagini compresse degli scanner** (JBIG2, JPEG 2000) decodificate correttamente.
+- **Raddrizzamento automatico** delle pagine storte, con stima dell'angolo dal profilo di proiezione delle righe.
+- **Orientamento**: ruota a sinistra o a destra, gira sottosopra, specchia; una pagina o tutte insieme.
+- **Coperture e tabelle**: rettangoli per escludere parti; tabelle lette colonna per colonna, con le linee delle colonne proposte e spostabili.
+- **Esclusione automatica** (facoltativa) di loghi, timbri e firme.
+- **Ingrandimento** fino al 400% a piena risoluzione, anche con Ctrl + rotellina.
+- **Correzioni automatiche**: parole spezzate a fine riga, confusioni tipiche nei numeri (O/0, l/1), unità di misura, legature dei PDF creati con Word (Ʃ → tt, Ɵ → ti).
+- **Archivio locale**: i documenti si riaprono con le correzioni fatte, e si cancellano da soli.
+- **Offline e installabile**: da Chrome si installa come app con la sua icona.
+
+## Privacy
+
+Il sito è costruito perché i dati restino sul computer di chi lo usa.
+
+- **Nessun server**: lettura, OCR ed export avvengono nel browser. Il sito non ha un backend.
+- **Nessuna uscita di dati possibile**: la Content Security Policy permette connessioni solo verso il sito stesso. Niente CDN, font esterni, analisi o servizi di terze parti, e il referrer è disattivato.
+- **Conservazione a scelta**: 30 giorni, 7 giorni oppure solo finché il sito è aperto. I documenti si possono eliminare uno per uno o tutti insieme.
+- **Oscuramento** dei dati personali prima di copiare o scaricare il testo.
+- **Nessun cookie, tracciamento o statistica.** In `localStorage` ci sono solo due preferenze.
+- **Hosting**: GitHub Pages riceve, come per ogni sito, l'indirizzo IP di chi lo apre, mai i documenti.
+
+Chi usa il sito per dati di altre persone (pazienti, studenti, clienti) resta titolare del trattamento: conviene proteggere il computer con password e cifratura del disco.
 
 ## Come funziona
 
-1. **Carica**: il PDF viene aperto con PDF.js. Per ogni pagina si capisce se il testo è già nel file (PDF digitale) o se è una scansione. Le scansioni vengono raddrizzate (profilo di proiezione); su richiesta vengono proposte le zone da non leggere (loghi, timbri, firme). Uno strato di testo invisibile messo dallo scanner non conta: quella pagina viene riletta con l'OCR.
-2. **Controlla le pagine**: ogni pagina si può ruotare (a sinistra, a destra, sottosopra) o specchiare, anche tutte insieme; le zone già disegnate seguono la pagina. Con lo strumento *Copri* si escludono altre parti; con *Tabella* si segnalano le tabelle e si sistemano le linee delle colonne.
-3. **Testo pronto**: per le pagine digitali il testo si prende direttamente dal PDF; per le scansioni si usa l'OCR di Tesseract.js (modello italiano incluso nel sito). Il documento e il testo scorrono insieme; le parole incerte dell'OCR, soprattutto i numeri, sono evidenziate in giallo. Il testo si può copiare o scaricare in Word (.docx) o Markdown (.md).
+| Parte | Strumento |
+|---|---|
+| Lettura e rendering del PDF | [PDF.js](https://mozilla.github.io/pdf.js/) |
+| OCR | [Tesseract.js](https://tesseract.projectnaptha.com/) con il modello italiano `best_int` |
+| File Word | [docx](https://docx.js.org/) |
+| Offline | Service worker con [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) (Workbox) |
+| Build | [Vite](https://vite.dev/), JavaScript senza framework |
+| Caratteri | Atkinson Hyperlegible Next e Source Serif 4, ospitati dal sito |
 
-I documenti restano nell'archivio del browser (IndexedDB) e si cancellano da soli 30 giorni dopo l'ultima apertura.
-
-## Privacy (GDPR)
-
-- **Nessun trattamento lato server**: PDF, OCR ed export avvengono nel browser. Il sito non ha backend.
-- **Nessuna uscita di dati possibile**: la Content Security Policy in `index.html` permette connessioni solo verso il sito stesso (`connect-src 'self'`), niente CDN, font esterni o servizi terzi; `referrer` disattivato.
-- **Conservazione limitata**: documenti e testo restano nel browser per 30 o 7 giorni dall'ultima apertura, oppure solo finché il sito è aperto (scelta nella prima schermata); si possono eliminare singolarmente o tutti insieme.
-- **Nessun cookie, tracciamento o statistica**. In `localStorage` c'è solo la preferenza "Esclusione automatica"; la cache del service worker contiene solo i file del sito.
-- **Hosting**: GitHub Pages riceve, come per ogni sito, l'indirizzo IP di chi lo apre, mai i documenti.
-- L'informativa breve è nella finestra "I documenti restano su questo computer" in alto a destra.
-
-## Offline
-
-Un service worker (vite-plugin-pwa / Workbox) mette in cache tutto ciò che serve: motore OCR, modello italiano, PDF.js con mappe dei caratteri, font. Gli aggiornamenti del sito si applicano solo quando si torna alla prima schermata, per non interrompere un lavoro in corso.
+Tutti i file che servono per lavorare (motore OCR, modello italiano, decodificatori e caratteri di PDF.js) sono serviti dal sito stesso e messi in cache dal service worker.
 
 ## Sviluppo
 
@@ -36,5 +70,5 @@ npm run dev      # sito in locale
 npm run build    # versione da pubblicare in dist/
 ```
 
-La pubblicazione su GitHub Pages è automatica a ogni push su `main` (vedi `.github/workflows/deploy.yml`).
-Nella repository non vanno mai messi PDF o documenti veri: il `.gitignore` li esclude.
+La pubblicazione su GitHub Pages è automatica a ogni push su `main` (`.github/workflows/deploy.yml`).
+Nella repository non vanno mai messi documenti veri: il `.gitignore` esclude PDF e file Word, e gli screenshot qui sopra usano dati inventati.

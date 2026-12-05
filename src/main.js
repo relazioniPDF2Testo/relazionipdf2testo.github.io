@@ -8,6 +8,7 @@ import { orientOf, applyOp, mapRect, mirrorCols } from './lib/orient.js';
 import { readPage, warmUp } from './lib/ocr.js';
 import { readDigitalPage } from './lib/textlayer.js';
 import { tokensToHtml, fixLigatures } from './lib/text.js';
+import { findPersonal, OMISSIS } from './lib/redact.js';
 import { detectColumns } from './lib/image.js';
 import { blocksFromEditor, blocksToHtml, blocksToText, blocksToDocx, blocksToMarkdown } from './lib/export.js';
 import { saveDoc, getDoc, deleteDoc, allDocs, daysLeft, cleanup, askPersistence, keepDays, setKeepDays } from './lib/store.js';
@@ -563,9 +564,9 @@ $('read').addEventListener('click', async () => {
       const th = thumbs[i], scan = th.querySelector('.scan');
       th.classList.add('reading');
       $('readNote').textContent = `Lettura della pagina ${i + 1} (${k + 1} di ${todo.length})…`;
-      if (d.pages[i].digital) {
-        pages[i] = await readDigitalPage(S.pdf, i + 1, d.pages[i]);
-      } else {
+      if (d.pages[i].digital) pages[i] = await readDigitalPage(S.pdf, i + 1, d.pages[i]);
+      // pagina digitale da cui non esce testo utile (es. testo disegnato come immagine): si passa all'OCR
+      if (!d.pages[i].digital || !pages[i].length) {
         const canvas = await pageForOcr(S.pdf, i + 1, d.pages[i].skew, orientOf(d.pages[i]));
         pages[i] = await readPage(canvas, d.pages[i], (f) => { scan.style.top = `${Math.min(97, f * 100)}%`; });
       }
@@ -628,9 +629,13 @@ function enterResult() {
   left.innerHTML = d.result.pages.map((items, p) => (items ? `<div class="rpage" data-k="pg-${p}"><img src="${S.urls[p]}" alt="Pagina ${p + 1}" data-p="${p}">${
     items.map((it, i) => `<div class="anchor" data-k="${p}-${i}" style="left:${pct(it.box.x)};top:${pct(it.box.y)};width:${pct(it.box.w)};height:${pct(it.box.h)}"></div>`).join('')}</div>` : '')).join('');
   editor.innerHTML = d.html || buildHtml(d.result);
-  $('sub3').textContent = editor.querySelector('mark')
+  const empty = d.result.pages.map((it, p) => (it && !it.length ? p + 1 : 0)).filter(Boolean);
+  $('sub3').textContent = (editor.querySelector('mark')
     ? 'Controlla le parti in giallo sul documento, poi copia o scarica.'
-    : 'Controlla il testo, poi copia o scarica.';
+    : 'Controlla il testo, poi copia o scarica.')
+    + (empty.length ? ` Attenzione: nessun testo trovato ${empty.length === 1 ? 'nella pagina' : 'nelle pagine'} ${empty.join(', ')}. Prova a ruotarla o a togliere le coperture, poi leggi di nuovo.` : '');
+  $('sub3').classList.toggle('warn', empty.length > 0);
+  updateOx();
   left.style.setProperty('--z', S.z3);
   if (S.z3 > 1) hiResLeft();
   zoom3.show();
@@ -696,6 +701,100 @@ editor.addEventListener('paste', (e) => {
   e.preventDefault();
   const text = e.clipboardData?.getData('text/plain') || '';
   document.execCommand('insertText', false, text);
+});
+
+// ---------- oscuramento dei dati personali ----------
+const OX_TITLE = 'Dato oscurato: nella copia e nei file diventa [omissis]. Clicca per mostrarlo di nuovo.';
+const blockOf = (node) => {
+  let el = node && (node.nodeType === 1 ? node : node.parentElement);
+  while (el && el !== editor) {
+    if (el.tagName === 'TD' || el.parentElement === editor) return el.classList.contains('pbreak') ? null : el;
+    el = el.parentElement;
+  }
+  return null;
+};
+const oxBlocks = () => [...editor.children].flatMap((el) => (el.tagName === 'TABLE' ? [...el.querySelectorAll('td')] : el.classList.contains('pbreak') ? [] : [el]));
+
+function wrapOx(range) {
+  const span = document.createElement('span');
+  span.className = 'ox';
+  span.title = OX_TITLE;
+  span.appendChild(range.extractContents());
+  span.querySelectorAll('.ox').forEach((o) => o.replaceWith(...o.childNodes));
+  range.insertNode(span);
+  return span;
+}
+function oxChanged() {
+  editor.normalize();
+  S.doc.html = editor.innerHTML;
+  saveSoon();
+  updateOx();
+}
+function updateOx() {
+  const n = editor.querySelectorAll('.ox').length;
+  $('oxInfo').hidden = !n;
+  $('oxCount').textContent = `${n} ${n === 1 ? 'dato oscurato' : 'dati oscurati'}: quando copi o scarichi, al loro posto c'è ${OMISSIS}.`;
+}
+
+$('oxSel').addEventListener('mousedown', (e) => e.preventDefault()); // non perdere la selezione
+$('oxSel').addEventListener('click', () => {
+  const sel = getSelection();
+  if (!sel.rangeCount || sel.isCollapsed || !editor.contains(sel.anchorNode)) {
+    $('msg3').textContent = 'Prima seleziona con il mouse, nel testo a destra, la parte da oscurare.';
+    return;
+  }
+  const range = sel.getRangeAt(0);
+  const a = blockOf(range.startContainer), b = blockOf(range.endContainer);
+  if (!a || a !== b) { $('msg3').textContent = 'Seleziona una parte alla volta, dentro lo stesso paragrafo o la stessa casella.'; return; }
+  wrapOx(range);
+  sel.removeAllRanges();
+  $('msg3').textContent = 'Parte oscurata.';
+  oxChanged();
+});
+
+// ricerca automatica: codici fiscali, IBAN, email, telefoni, nomi dopo un titolo, nascita, indirizzi
+$('oxFind').addEventListener('click', () => {
+  let n = 0;
+  for (const block of oxBlocks()) {
+    const nodes = [];
+    let text = '';
+    const tw = document.createTreeWalker(block, NodeFilter.SHOW_TEXT, { acceptNode: (t) => (t.parentElement.closest('.ox') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    for (let t = tw.nextNode(); t; t = tw.nextNode()) { nodes.push({ t, at: text.length }); text += t.data; }
+    const at = (pos) => {
+      let k = nodes.length - 1;
+      while (k > 0 && nodes[k].at > pos) k--;
+      return [nodes[k].t, Math.min(pos - nodes[k].at, nodes[k].t.length)];
+    };
+    // dall'ultimo al primo, così le posizioni precedenti restano valide
+    for (const [x, y] of findPersonal(text).reverse()) {
+      const r = document.createRange();
+      r.setStart(...at(x));
+      const [et, eo] = at(y);
+      if (eo === 0 && nodes.findIndex((q) => q.t === et) > 0) {
+        const prev = nodes[nodes.findIndex((q) => q.t === et) - 1].t;
+        r.setEnd(prev, prev.length);
+      } else r.setEnd(et, eo);
+      wrapOx(r);
+      n++;
+    }
+  }
+  $('msg3').textContent = n
+    ? `Trovati e oscurati ${n} dati personali. Controlla: la ricerca automatica può sbagliare o non trovarli tutti. Clicca su un dato oscurato per mostrarlo di nuovo.`
+    : 'Nessun dato personale trovato in automatico. Puoi oscurare a mano: seleziona la parte e premi "Oscura la selezione".';
+  oxChanged();
+});
+
+editor.addEventListener('click', (e) => {
+  const ox = e.target.closest && e.target.closest('.ox');
+  if (!ox || !getSelection().isCollapsed) return;
+  ox.replaceWith(...ox.childNodes);
+  $('msg3').textContent = 'Dato di nuovo visibile.';
+  oxChanged();
+});
+$('oxClear').addEventListener('click', () => {
+  editor.querySelectorAll('.ox').forEach((o) => o.replaceWith(...o.childNodes));
+  $('msg3').textContent = 'Tutti i dati sono di nuovo visibili.';
+  oxChanged();
 });
 
 $('copy').addEventListener('click', async () => {

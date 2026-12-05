@@ -10,13 +10,13 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#1F44B8">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-  <title>Relazioni: dal PDF al testo</title>
+  <title>Dal PDF al testo</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='26' rx='2' fill='%231F44B8'/%3E%3Crect x='10' y='10' width='12' height='2' fill='%23fff'/%3E%3Crect x='10' y='15' width='12' height='2' fill='%23fff'/%3E%3Crect x='10' y='20' width='8' height='2' fill='%23D98E04'/%3E%3C/svg%3E">
 </head>
 <body>
   <div class="app">
     <header class="top">
-      <span class="brand">Relazioni, dal PDF al testo</span>
+      <span class="brand">Dal PDF al testo</span>
       <span class="top-right">
         <span class="offline" id="offline" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Funziona anche senza internet</span>
         <button class="linkbtn" id="install" type="button" hidden>Installa come app</button>
@@ -28,7 +28,7 @@
 
     <main class="sheet">
       <section class="scr" id="s1" aria-labelledby="t1">
-        <h1 class="ttl" id="t1">Carica la relazione</h1>
+        <h1 class="ttl" id="t1">Carica il documento</h1>
         <p class="sub">Scegli il PDF, scansionato o digitale. Resta sul tuo computer, non viene inviato a nessuno.</p>
         <label class="opt" for="autoCover">
           <input type="checkbox" id="autoCover">
@@ -71,7 +71,14 @@
             <div class="thumbs" id="thumbs" aria-label="Pagine"></div>
           </div>
           <div class="stage-col">
-            <div class="zoombar" id="zoom2"></div>
+            <div class="stage-top">
+              <div class="pager">
+                <button class="btn sq" id="prev" type="button" aria-label="Pagina prima" title="Pagina prima">‹</button>
+                <span id="pageNo"></span>
+                <button class="btn sq" id="next" type="button" aria-label="Pagina dopo" title="Pagina dopo">›</button>
+              </div>
+              <div class="zoombar" id="zoom2"></div>
+            </div>
             <div class="stage-wrap" id="stageWrap">
               <div class="stack" id="stack">
                 <img id="pageImg" alt="">
@@ -92,23 +99,20 @@
             </div>
             <p class="hint" id="hint"></p>
             <p class="info" id="info"></p>
-            <button class="btn" id="undo" type="button">Annulla l'ultima</button>
-            <button class="btn" id="addCol" type="button" hidden>Aggiungi una colonna</button>
+            <div class="pair">
+              <button class="btn small" id="undo" type="button">Annulla l'ultima</button>
+              <button class="btn small" id="addCol" type="button" hidden>Aggiungi colonna</button>
+            </div>
             <div class="orient">
               <p class="lab">Orientamento della pagina</p>
               <div class="orient-grid">
                 <button class="btn mini" type="button" data-op="L"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M4 11a8 8 0 1 1 2.3 5.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 5v6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Ruota a sinistra</button>
                 <button class="btn mini" type="button" data-op="R"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M20 11a8 8 0 1 0-2.3 5.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Ruota a destra</button>
-                <button class="btn mini wide" type="button" data-op="U"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M5 12a7 7 0 0 1 12-5l2 2M19 5v4h-4M19 12a7 7 0 0 1-12 5l-2-2M5 19v-4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Gira sottosopra</button>
+                <button class="btn mini" type="button" data-op="U"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M5 12a7 7 0 0 1 12-5l2 2M19 5v4h-4M19 12a7 7 0 0 1-12 5l-2-2M5 19v-4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Gira sottosopra</button>
                 <button class="btn mini quiet" type="button" data-op="H"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M12 3v18" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/><path d="M9 7H4l5 10zM15 7h5l-5 10z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Specchia destra/sinistra</button>
                 <button class="btn mini quiet" type="button" data-op="V"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M3 12h18" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/><path d="M7 9V4l10 5zM7 15v5l10-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Specchia su/giù</button>
               </div>
               <label class="pick"><input type="checkbox" id="orientAll"> Applica a tutte le pagine</label>
-            </div>
-            <div class="pager">
-              <button class="btn sq" id="prev" type="button" aria-label="Pagina prima">‹</button>
-              <span id="pageNo"></span>
-              <button class="btn sq" id="next" type="button" aria-label="Pagina dopo">›</button>
             </div>
             <button class="btn primary big" id="read" type="button">Leggi il testo</button>
             <p class="note center" id="readNote"></p>
@@ -129,13 +133,19 @@
           </div>
         </div>
         <p class="ok" id="msg3" role="status"></p>
+        <p class="oxinfo" id="oxInfo" hidden><span id="oxCount"></span> <button class="linkbtn" id="oxClear" type="button">Togli tutti gli oscuramenti</button></p>
         <div class="split">
           <div class="col">
             <div class="lab-row"><p class="lab">Documento originale</p><div class="zoombar small" id="zoom3"></div></div>
             <div class="pane" id="left"></div>
           </div>
           <div class="col">
-            <div class="lab-row"><p class="lab">Testo letto, puoi correggerlo qui</p></div>
+            <div class="lab-row"><p class="lab">Testo letto, puoi correggerlo qui</p>
+              <div class="redact">
+                <button class="btn small" id="oxSel" type="button" title="Seleziona con il mouse un nome, un indirizzo o un numero, poi premi qui">Oscura la selezione</button>
+                <button class="btn small" id="oxFind" type="button">Trova dati personali</button>
+              </div>
+            </div>
             <div class="pane editor" id="editor" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Testo letto, modificabile"></div>
           </div>
         </div>
@@ -150,6 +160,7 @@
       <li><strong>Il sito non può inviare dati altrove:</strong> una regola di sicurezza del browser (Content Security Policy) gli permette di collegarsi solo a sé stesso.</li>
       <li><strong>Cosa resta salvato:</strong> i documenti caricati e il testo, nella memoria del browser di questo computer, per il tempo che scegli nella prima schermata: 30 giorni, 7 giorni dall'ultima apertura, oppure niente (si cancellano alla chiusura). Puoi eliminarli prima con "Elimina" o "Elimina tutti i documenti".</li>
       <li><strong>Proteggi il computer:</strong> questi dati sono protetti come gli altri file del computer. Usa una password di accesso e, se possibile, la cifratura del disco (FileVault su Mac, BitLocker su Windows).</li>
+      <li><strong>Dati personali nel testo:</strong> con "Trova dati personali" o "Oscura la selezione" nomi, codici fiscali, indirizzi e numeri vengono oscurati. Quando copi o scarichi, al loro posto c'è [omissis]. La ricerca automatica può sbagliare: controlla sempre.</li>
       <li><strong>Nessun cookie, nessun tracciamento, nessuna statistica.</strong> Il browser ricorda solo le due impostazioni della prima schermata e conserva una copia del sito per funzionare offline.</li>
       <li><strong>Il sito è ospitato da GitHub Pages.</strong> Quando lo apri con internet, GitHub riceve come per ogni sito l'indirizzo IP del computer, ma non i documenti. I file Word e Markdown scaricati restano nella cartella Download.</li>
     </ul>

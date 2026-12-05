@@ -1,7 +1,7 @@
 {
-  "name": "relazioni-pdf-testo",
+  "name": "dal-pdf-al-testo",
   "version": "1.0.0",
-  "description": "Converte relazioni mediche scansionate (PDF) in testo modificabile, tutto nel browser.",
+  "description": "Trasforma documenti PDF, scansionati o digitali, in testo, Word o Markdown, tutto nel browser e anche offline.",
   "scripts": {
     "assets": "node scripts/copy-assets.mjs",
     "predev": "npm run assets",
@@ -17,7 +17,7 @@
   "bugs": {
     "url": "https://github.com/relazioniPDF2Testo/relazionipdf2testo.github.io/issues"
   },
-  "homepage": "https://github.com/relazioniPDF2Testo/relazionipdf2testo.github.io#readme",
+  "homepage": "https://relazionipdf2testo.github.io/",
   "devDependencies": {
     "vite": "^8.3.6",
     "vite-plugin-pwa": "^2.0.0",

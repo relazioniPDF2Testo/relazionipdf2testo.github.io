@@ -16,6 +16,7 @@ let dbp = null;
 function db() {
   if (!dbp) {
     dbp = new Promise((res, rej) => {
+      // nome storico dell'archivio: resta così per non perdere i documenti già salvati
       const r = indexedDB.open('relazioni', 1);
       r.onupgradeneeded = () => r.result.createObjectStore('docs', { keyPath: 'id' });
       r.onsuccess = () => res(r.result);

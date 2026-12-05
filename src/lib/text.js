@@ -29,7 +29,7 @@ export function fixToken(t) {
 }
 
 // Una parola è "incerta" se la confidenza è bassa; per i numeri la soglia è più alta,
-// perché un valore sbagliato in una relazione medica è l'errore peggiore.
+// perché un valore sbagliato (una data, un importo, un esame) è l'errore peggiore.
 export function isUncertain(text, conf, changed) {
   if (changed) return true;
   if (hasDigit(text)) return conf < 88;

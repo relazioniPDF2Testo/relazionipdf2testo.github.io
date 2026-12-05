@@ -29,5 +29,9 @@ cpSync(
 const pdfOut = join(root, 'public', 'pdfjs');
 cpSync(join(nm, 'pdfjs-dist', 'cmaps'), join(pdfOut, 'cmaps'), { recursive: true });
 cpSync(join(nm, 'pdfjs-dist', 'standard_fonts'), join(pdfOut, 'standard_fonts'), { recursive: true });
+// Decodificatori delle immagini compresse JBIG2 e JPEG 2000, usati da molti scanner:
+// senza questi le pagine scansionate risultano bianche. Più i profili colore ICC.
+cpSync(join(nm, 'pdfjs-dist', 'wasm'), join(pdfOut, 'wasm'), { recursive: true });
+cpSync(join(nm, 'pdfjs-dist', 'iccs'), join(pdfOut, 'iccs'), { recursive: true });
 
 console.log('Asset di Tesseract e PDF.js copiati in public/');

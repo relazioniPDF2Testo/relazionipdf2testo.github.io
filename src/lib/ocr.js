@@ -38,7 +38,7 @@ function cleanWord(w) {
 }
 
 // Spezza un paragrafo di Tesseract dove una riga finisce molto prima del margine destro:
-// nelle relazioni "Paziente: …", "ECG: …" sono righe a sé e vanno tenute separate.
+// righe come "Oggetto: …", "Data: …" sono a sé e vanno tenute separate.
 // Il margine destro si stima su tutta la pagina, così anche due righe corte consecutive
 // ("Paziente: …" e "Visita del …") restano paragrafi distinti.
 function splitParagraph(par, left, right) {
@@ -79,6 +79,12 @@ export async function readPage(canvas, page, progress) {
   const { data } = await worker.recognize(work, {}, { blocks: true, text: false });
 
   const items = [];
+  const junk = [];
+  const boxOf = (group) => {
+    const x0 = Math.min(...group.map((l) => l.bbox.x0)), x1 = Math.max(...group.map((l) => l.bbox.x1));
+    const y0 = Math.min(...group.map((l) => l.bbox.y0)), y1 = Math.max(...group.map((l) => l.bbox.y1));
+    return { x: x0 / W, y: y0 / H, w: (x1 - x0) / W, h: (y1 - y0) / H };
+  };
   const all = [];
   for (const block of data.blocks || []) for (const par of block.paragraphs || []) for (const l of par.lines || []) all.push(l);
   const q = (arr, f) => { const a = [...arr].sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(a.length * f))]; };
@@ -95,13 +101,15 @@ export async function readPage(canvas, page, progress) {
         const confs = group.flatMap((l) => l.words.filter((w) => w.text.trim()).map((w) => w.confidence));
         const mean = confs.reduce((a, c) => a + c, 0) / Math.max(1, confs.length);
         const allShort = tokens.every((w) => w.t.replace(/[^\p{L}\p{N}]/gu, '').length <= 3);
-        if (mean < 40 || (allShort && mean < 70 && tokens.length > 1)) continue;
+        if (mean < 40 || (allShort && mean < 70 && tokens.length > 1)) { junk.push({ type: 'p', tokens, box: boxOf(group) }); continue; }
         const x0 = Math.min(...group.map((l) => l.bbox.x0)), x1 = Math.max(...group.map((l) => l.bbox.x1));
         const y0 = Math.min(...group.map((l) => l.bbox.y0)), y1 = Math.max(...group.map((l) => l.bbox.y1));
         items.push({ type: 'p', tokens, box: { x: x0 / W, y: y0 / H, w: (x1 - x0) / W, h: (y1 - y0) / H } });
       }
     }
   }
+
+  if (!items.length && junk.length) items.push(...junk.map((it) => ({ ...it, tokens: it.tokens.map((w) => ({ ...w, u: true })) })));
 
   for (let ti = 0; ti < nT; ti++) {
     const tb = page.tables[ti];

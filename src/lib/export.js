@@ -1,4 +1,21 @@
+import { OMISSIS } from './redact.js';
 import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle } from 'docx';
+
+// Testo di un elemento dell'editor: i dati oscurati diventano [omissis],
+// gli a capo (<br> o blocchi annidati) restano a capo.
+function textOf(node) {
+  let s = '';
+  for (const n of node.childNodes) {
+    if (n.nodeType === 3) s += n.data;
+    else if (n.nodeType !== 1) continue;
+    else if (n.classList.contains('ox')) s += OMISSIS;
+    else if (n.tagName === 'BR') s += '\n';
+    else if (/^(DIV|P)$/.test(n.tagName)) s += `\n${textOf(n)}`;
+    else s += textOf(n);
+  }
+  return s;
+}
+const tidy = (t) => t.replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim();
 
 // Il contenuto del testo, letto dall'editor così include le correzioni fatte a mano.
 // Restituisce blocchi { type: 'p', text } oppure { type: 'table', rows: [[text]] }.
@@ -7,10 +24,10 @@ export function blocksFromEditor(editor) {
   for (const el of editor.children) {
     if (el.classList.contains('pbreak')) continue;
     if (el.tagName === 'TABLE') {
-      const rows = [...el.rows].map((r) => [...r.cells].map((c) => c.innerText.trim()));
+      const rows = [...el.rows].map((r) => [...r.cells].map((c) => tidy(textOf(c))));
       if (rows.length) out.push({ type: 'table', rows });
     } else {
-      const text = el.innerText.replace(/\s+\n/g, '\n').trim();
+      const text = tidy(textOf(el));
       if (text) out.push({ type: 'p', text });
     }
   }

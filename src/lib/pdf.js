@@ -15,6 +15,8 @@ export async function openPdf(blob) {
     cMapUrl: `${BASE}pdfjs/cmaps/`,
     cMapPacked: true,
     standardFontDataUrl: `${BASE}pdfjs/standard_fonts/`,
+    wasmUrl: `${BASE}pdfjs/wasm/`,
+    iccUrl: `${BASE}pdfjs/iccs/`,
   }).promise;
 }
 

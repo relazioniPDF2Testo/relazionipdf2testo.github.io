@@ -32,7 +32,19 @@ button { font: inherit; }
 .app { max-width: 1340px; margin: 0 auto; padding: 14px 24px 28px; }
 .top { display: flex; justify-content: space-between; align-items: center; padding: 2px 6px 12px; }
 .brand { font-family: var(--serif); font-size: 19px; }
-.privacy { display: inline-flex; gap: 6px; align-items: center; font-size: 15px; color: var(--blue); }
+.top-right { display: inline-flex; gap: 18px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.linkbtn { all: unset; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; font-size: 15px; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.linkbtn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.privacy { text-decoration: none; }
+.privacy:hover { text-decoration: underline; }
+.offline { display: inline-flex; gap: 5px; align-items: center; font-size: 15px; color: var(--ink2); }
+#wipe { margin-top: 16px; }
+.dlg { max-width: 640px; border: none; border-radius: 14px; padding: 28px 30px 26px; color: var(--ink); }
+.dlg::backdrop { background: rgba(20, 20, 20, .45); }
+.dlg .ttl { font-size: 28px; margin-bottom: 12px; }
+.plist { margin: 0 0 22px; padding-left: 20px; font-size: 17px; line-height: 1.5; }
+.plist li { margin-bottom: 10px; }
+.plist strong { font-weight: 600; }
 
 /* Linguette da cartella clinica */
 .tabs { display: flex; gap: 5px; padding-left: 14px; align-items: flex-end; }

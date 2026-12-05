@@ -1,12 +1,14 @@
 import '@fontsource-variable/atkinson-hyperlegible-next';
 import '@fontsource-variable/source-serif-4';
 import './style.css';
+import { registerSW } from 'virtual:pwa-register';
 import { openPdf, preparePage, pageForOcr } from './lib/pdf.js';
 import { canvasToBlob } from './lib/image.js';
 import { readPage, warmUp } from './lib/ocr.js';
+import { readDigitalPage } from './lib/textlayer.js';
 import { tokensToHtml } from './lib/text.js';
 import { detectColumns } from './lib/image.js';
-import { blocksFromEditor, blocksToHtml, blocksToText, blocksToDocx } from './lib/export.js';
+import { blocksFromEditor, blocksToHtml, blocksToText, blocksToDocx, blocksToMarkdown } from './lib/export.js';
 import { saveDoc, getDoc, deleteDoc, allDocs, daysLeft, cleanup, askPersistence } from './lib/store.js';
 
 const $ = (id) => document.getElementById(id);
@@ -35,7 +37,7 @@ function go(n) {
   S.step = n;
   [1, 2, 3].forEach((i) => $('s' + i).classList.toggle('on', i === n));
   renderTabs();
-  if (n === 1) renderRecent();
+  if (n === 1) { renderRecent(); applyUpdate(); }
   if (n === 2) enterReview();
   if (n === 3) enterResult();
   window.scrollTo(0, 0);
@@ -55,6 +57,7 @@ async function renderRecent() {
   try { docs = await allDocs(); } catch { /* archivio non disponibile */ }
   docs.sort((a, b) => b.lastOpened - a.lastOpened);
   const box = $('recent');
+  $('wipe').hidden = !docs.length;
   if (!docs.length) { box.innerHTML = '<p class="empty">Qui compariranno i documenti che hai già letto.</p>'; return; }
   box.innerHTML = docs.map((d) => {
     const n = daysLeft(d);
@@ -206,7 +209,8 @@ function showPageNote() {
   const p = page(), el = $('straight');
   el.classList.toggle('warn', !!p.skip);
   if (p.skip) el.textContent = 'Questa pagina è esclusa e non verrà letta. Spunta la casella a sinistra per includerla.';
-  else el.textContent = p.skew ? `Pagina raddrizzata in automatico: era storta di ${Math.abs(p.skew).toFixed(1).replace('.', ',')}°.` : '';
+  else if (p.digital) el.textContent = 'Pagina con testo digitale: il testo viene preso direttamente dal PDF, senza OCR.';
+  else el.textContent = `Pagina scansionata: verrà letta con l'OCR.${p.skew ? ` Raddrizzata in automatico, era storta di ${Math.abs(p.skew).toFixed(1).replace('.', ',')}°.` : ''}`;
 }
 
 function showPage(i) {
@@ -454,6 +458,7 @@ $('next').addEventListener('click', () => { if (!S.busy && S.cur < S.doc.pages.l
 
 function estimate(n) {
   const s = n * 6;
+  if (s === 0) return 'pochi secondi';
   if (s < 60) return 'meno di un minuto';
   const m = Math.round(s / 60);
   return m === 1 ? 'circa un minuto' : `circa ${m} minuti`;
@@ -463,7 +468,10 @@ function updateReadButton() {
   $('read').textContent = d.result ? (d.stale ? 'Leggi di nuovo il testo' : 'Vai al testo') : 'Leggi il testo';
   if (d.result && !d.stale) $('readNote').textContent = '';
   else if (!n) $('readNote').textContent = 'Nessuna pagina selezionata: spunta almeno una pagina a sinistra.';
-  else $('readNote').textContent = `${n === tot ? (n === 1 ? '1 pagina' : `Tutte le ${n} pagine`) : `${n} ${n === 1 ? "pagina" : "pagine"} su ${tot}`}, ${estimate(n)}.`;
+  else {
+    const scans = d.pages.filter((p) => !p.skip && !p.digital).length;
+    $('readNote').textContent = `${n === tot ? (n === 1 ? '1 pagina' : `Tutte le ${n} pagine`) : `${n} ${n === 1 ? 'pagina' : 'pagine'} su ${tot}`}, ${estimate(scans)}.`;
+  }
 }
 
 $('read').addEventListener('click', async () => {
@@ -485,8 +493,12 @@ $('read').addEventListener('click', async () => {
       const th = thumbs[i], scan = th.querySelector('.scan');
       th.classList.add('reading');
       $('readNote').textContent = `Lettura della pagina ${i + 1} (${k + 1} di ${todo.length})…`;
-      const canvas = await pageForOcr(S.pdf, i + 1, d.pages[i].skew);
-      pages[i] = await readPage(canvas, d.pages[i], (f) => { scan.style.top = `${Math.min(97, f * 100)}%`; });
+      if (d.pages[i].digital) {
+        pages[i] = await readDigitalPage(S.pdf, i + 1, d.pages[i]);
+      } else {
+        const canvas = await pageForOcr(S.pdf, i + 1, d.pages[i].skew);
+        pages[i] = await readPage(canvas, d.pages[i], (f) => { scan.style.top = `${Math.min(97, f * 100)}%`; });
+      }
       th.classList.remove('reading');
       th.classList.add('done');
     }
@@ -531,6 +543,9 @@ function enterResult() {
   left.innerHTML = d.result.pages.map((items, p) => (items ? `<div class="rpage" data-k="pg-${p}"><img src="${S.urls[p]}" alt="Pagina ${p + 1}" data-p="${p}">${
     items.map((it, i) => `<div class="anchor" data-k="${p}-${i}" style="left:${pct(it.box.x)};top:${pct(it.box.y)};width:${pct(it.box.w)};height:${pct(it.box.h)}"></div>`).join('')}</div>` : '')).join('');
   editor.innerHTML = d.html || buildHtml(d.result);
+  $('sub3').textContent = editor.querySelector('mark')
+    ? 'Controlla le parti in giallo sul documento, poi copia o scarica.'
+    : 'Controlla il testo, poi copia o scarica.';
   left.style.setProperty('--z', S.z3);
   if (S.z3 > 1) hiResLeft();
   zoom3.show();
@@ -607,16 +622,57 @@ $('copy').addEventListener('click', async () => {
   }
 });
 
-$('docx').addEventListener('click', async () => {
-  const blob = await blocksToDocx(blocksFromEditor(editor));
+function download(blob, filename) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `${S.doc.name}.docx`;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  $('msg3').textContent = `File "${S.doc.name}.docx" scaricato nella cartella Download.`;
+  $('msg3').textContent = `File "${filename}" scaricato nella cartella Download.`;
+}
+$('docx').addEventListener('click', async () => {
+  download(await blocksToDocx(blocksFromEditor(editor)), `${S.doc.name}.docx`);
+});
+$('md').addEventListener('click', () => {
+  const md = blocksToMarkdown(blocksFromEditor(editor));
+  download(new Blob([md], { type: 'text/markdown;charset=utf-8' }), `${S.doc.name}.md`);
+});
+
+$('wipe').addEventListener('click', async () => {
+  if (!confirm('Eliminare tutti i documenti salvati su questo computer? Non si possono recuperare.')) return;
+  for (const d of await allDocs()) await deleteDoc(d.id);
+  closeDoc();
+  renderRecent();
+  renderTabs();
+});
+
+// ---------- privacy ----------
+$('privacyBtn').addEventListener('click', () => $('privacyDlg').showModal());
+
+// ---------- offline e installazione ----------
+let updateReady = false;
+const updateSW = registerSW({
+  immediate: true,
+  onNeedRefresh() { updateReady = true; applyUpdate(); },
+  onOfflineReady() { $('offline').hidden = false; },
+});
+// un aggiornamento del sito non deve interrompere il lavoro: si applica solo dalla prima schermata
+function applyUpdate() {
+  if (updateReady && S.step === 1 && !S.busy) { updateReady = false; updateSW(true); }
+}
+if (navigator.serviceWorker?.controller) $('offline').hidden = false;
+
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('install').hidden = false; });
+window.addEventListener('appinstalled', () => { $('install').hidden = true; installEvt = null; });
+$('install').addEventListener('click', async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  await installEvt.userChoice;
+  installEvt = null;
+  $('install').hidden = true;
 });
 
 // ---------- avvio ----------

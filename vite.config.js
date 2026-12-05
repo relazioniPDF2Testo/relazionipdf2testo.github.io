@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   base: '/',
@@ -8,4 +9,34 @@ export default defineConfig({
     chunkSizeWarningLimit: 2000,
   },
   worker: { format: 'es' },
+  plugins: [
+    VitePWA({
+      // l'aggiornamento si applica solo quando si torna alla prima schermata (vedi main.js)
+      registerType: 'prompt',
+      injectRegister: false,
+      manifest: {
+        name: 'Relazioni, dal PDF al testo',
+        short_name: 'Relazioni',
+        description: 'Trasforma relazioni in PDF in testo, Word o Markdown. Tutto sul computer, anche senza internet.',
+        lang: 'it',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        background_color: '#EEEEEC',
+        theme_color: '#D02008',
+        icons: [
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        // tutto ciò che serve per lavorare senza rete: OCR, modello italiano, PDF.js, font
+        globPatterns: ['**/*.{js,mjs,css,html,woff2,png,svg,gz,bcmap,pfb,ttf,webmanifest}'],
+        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+        cleanupOutdatedCaches: true,
+        navigateFallback: '/index.html',
+      },
+    }),
+  ],
 });

@@ -29,6 +29,32 @@ export function blocksToText(blocks) {
   return blocks.map((b) => (b.type === 'p' ? b.text : b.rows.map((r) => r.join('\t')).join('\n'))).join('\n\n');
 }
 
+// Markdown: paragrafi separati da una riga vuota, tabelle nel formato con le barre | ;
+// si proteggono solo i caratteri che cambierebbero il significato del testo.
+const mdText = (t) => t
+  .replace(/\\/g, '\\\\')
+  .replace(/([*_`])/g, '\\$1')
+  .replace(/<(?=[A-Za-z/!])/g, '\\<')
+  .replace(/^(\s*)([#>])/gm, '$1\\$2')
+  .replace(/^(\s*)([-+])(\s)/gm, '$1\\$2$3')
+  .replace(/^(\s*\d+)([.)])(\s)/gm, '$1\\$2$3');
+const mdCell = (t) => mdText(t).replace(/\|/g, '\\|').replace(/\n+/g, '<br>') || ' ';
+
+export function blocksToMarkdown(blocks, title) {
+  const out = [];
+  if (title) out.push(`# ${mdText(title)}`);
+  for (const b of blocks) {
+    if (b.type === 'p') {
+      out.push(b.text.split('\n').map(mdText).join('  \n'));
+    } else {
+      const n = Math.max(...b.rows.map((r) => r.length));
+      const row = (r) => `| ${Array.from({ length: n }, (_, k) => mdCell(r[k] || '')).join(' | ')} |`;
+      out.push([row(b.rows[0]), `|${' --- |'.repeat(n)}`, ...b.rows.slice(1).map(row)].join('\n'));
+    }
+  }
+  return `${out.join('\n\n')}\n`;
+}
+
 export async function blocksToDocx(blocks) {
   const line = { style: BorderStyle.SINGLE, size: 4, color: '9AA9B1' };
   const children = [];

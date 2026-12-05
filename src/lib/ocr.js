@@ -13,6 +13,8 @@ function getWorker() {
       corePath: `${BASE}tesseract/core`,
       langPath: `${BASE}tesseract/lang`,
       gzip: true,
+      // worker caricato dal suo indirizzo (non da un blob), così passa dal service worker e funziona offline
+      workerBlobURL: false,
       logger: (m) => { if (m.status === 'recognizing text' && onProgress) onProgress(m.progress); },
     });
   }

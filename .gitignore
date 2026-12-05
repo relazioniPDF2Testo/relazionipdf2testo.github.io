@@ -7,3 +7,4 @@ public/tesseract/
 *.pdf
 *.docx
 !tests/fixtures/*.pdf
+public/pdfjs/

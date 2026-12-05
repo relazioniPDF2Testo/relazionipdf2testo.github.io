@@ -1,4 +1,4 @@
-// Copia in public/tesseract i file di Tesseract (worker, motore WebAssembly, modello italiano),
+// Copia in public/ i file di Tesseract e di PDF.js (worker, motore WebAssembly, modello italiano),
 // così il sito non dipende da CDN esterne.
 import { cpSync, mkdirSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -14,8 +14,9 @@ mkdirSync(join(out, 'lang'), { recursive: true });
 cpSync(join(nm, 'tesseract.js', 'dist', 'worker.min.js'), join(out, 'worker.min.js'));
 
 const coreDir = join(nm, 'tesseract.js-core');
+// Con il motore LSTM (oem 1) servono solo le varianti "-lstm"; il browser ne scarica una.
 for (const f of readdirSync(coreDir)) {
-  if (f.endsWith('.wasm.js')) cpSync(join(coreDir, f), join(out, 'core', f));
+  if (f.endsWith('-lstm.wasm.js')) cpSync(join(coreDir, f), join(out, 'core', f));
 }
 
 // Modello "best_int": solo LSTM, quantizzato, buon compromesso tra precisione e velocità.
@@ -24,4 +25,9 @@ cpSync(
   join(out, 'lang', 'ita.traineddata.gz'),
 );
 
-console.log('Asset di Tesseract copiati in public/tesseract');
+// Mappe dei caratteri e font standard di PDF.js, per leggere il testo dei PDF digitali offline.
+const pdfOut = join(root, 'public', 'pdfjs');
+cpSync(join(nm, 'pdfjs-dist', 'cmaps'), join(pdfOut, 'cmaps'), { recursive: true });
+cpSync(join(nm, 'pdfjs-dist', 'standard_fonts'), join(pdfOut, 'standard_fonts'), { recursive: true });
+
+console.log('Asset di Tesseract e PDF.js copiati in public/');

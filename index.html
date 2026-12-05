@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
+  <!-- Privacy by design: il browser può contattare solo questo sito; nessun dato può essere inviato altrove. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#D02008">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <title>Relazioni: dal PDF al testo</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='26' rx='2' fill='%23D02008'/%3E%3Crect x='10' y='10' width='12' height='2' fill='%23fff'/%3E%3Crect x='10' y='15' width='12' height='2' fill='%23fff'/%3E%3Crect x='10' y='20' width='8' height='2' fill='%23F67F00'/%3E%3C/svg%3E">
 </head>
@@ -11,7 +16,11 @@
   <div class="app">
     <header class="top">
       <span class="brand">Relazioni, dal PDF al testo</span>
-      <span class="privacy"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>I documenti restano su questo computer</span>
+      <span class="top-right">
+        <span class="offline" id="offline" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Funziona anche senza internet</span>
+        <button class="linkbtn" id="install" type="button" hidden>Installa come app</button>
+        <button class="linkbtn privacy" id="privacyBtn" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>I documenti restano su questo computer</button>
+      </span>
     </header>
 
     <nav class="tabs" id="tabs" aria-label="Passi"></nav>
@@ -19,7 +28,7 @@
     <main class="sheet">
       <section class="scr" id="s1" aria-labelledby="t1">
         <h1 class="ttl" id="t1">Carica la relazione</h1>
-        <p class="sub">Scegli il PDF scansionato. Resta sul tuo computer, non viene inviato a nessuno.</p>
+        <p class="sub">Scegli il PDF, scansionato o digitale. Resta sul tuo computer, non viene inviato a nessuno.</p>
         <label class="opt" for="autoCover">
           <input type="checkbox" id="autoCover">
           <span class="opt-box" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -41,6 +50,7 @@
         <h2 class="h2">Documenti recenti</h2>
         <p class="note">Ogni documento si cancella da solo 30 giorni dopo l'ultima apertura.</p>
         <div id="recent"></div>
+        <button class="btn quiet" id="wipe" type="button" hidden>Elimina tutti i documenti da questo computer</button>
       </section>
 
       <section class="scr" id="s2" aria-labelledby="t2">
@@ -90,11 +100,12 @@
         <div class="res-head">
           <div>
             <h1 class="ttl" id="t3">Il testo è pronto</h1>
-            <p class="sub">Controlla le parti in giallo sul documento, poi copia o scarica.</p>
+            <p class="sub" id="sub3">Controlla le parti in giallo sul documento, poi copia o scarica.</p>
           </div>
           <div class="actions">
             <button class="btn primary big" id="copy" type="button">Copia tutto il testo</button>
             <button class="btn big" id="docx" type="button">Scarica in Word</button>
+            <button class="btn big" id="md" type="button">Scarica in Markdown</button>
           </div>
         </div>
         <p class="ok" id="msg3" role="status"></p>
@@ -111,6 +122,17 @@
       </section>
     </main>
   </div>
+  <dialog class="dlg" id="privacyDlg" aria-labelledby="pt">
+    <h2 class="ttl" id="pt">Privacy e dati</h2>
+    <ul class="plist">
+      <li><strong>Tutto avviene su questo computer.</strong> Il PDF, la lettura del testo (OCR) e i file Word e Markdown vengono elaborati dal browser. Nessun documento e nessun testo viene inviato a server, a GitHub o ad altri.</li>
+      <li><strong>Il sito non può inviare dati altrove:</strong> una regola di sicurezza del browser (Content Security Policy) gli permette di collegarsi solo a sé stesso.</li>
+      <li><strong>Cosa resta salvato:</strong> i documenti caricati e il testo, nella memoria del browser di questo computer, per 30 giorni dall'ultima apertura. Poi si cancellano da soli. Puoi eliminarli prima con "Elimina" o "Elimina tutti i documenti".</li>
+      <li><strong>Nessun cookie, nessun tracciamento, nessuna statistica.</strong> Il browser ricorda solo l'impostazione "Esclusione automatica" e conserva una copia del sito per funzionare offline.</li>
+      <li><strong>Il sito è ospitato da GitHub Pages.</strong> Quando lo apri con internet, GitHub riceve come per ogni sito l'indirizzo IP del computer, ma non i documenti. I file Word e Markdown scaricati restano nella cartella Download.</li>
+    </ul>
+    <form method="dialog"><button class="btn primary big" type="submit">Ho capito</button></form>
+  </dialog>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

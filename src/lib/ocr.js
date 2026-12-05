@@ -1,6 +1,6 @@
 import { createWorker } from 'tesseract.js';
 import { makeCanvas } from './image.js';
-import { fixToken, isUncertain, joinLines } from './text.js';
+import { fixToken, isUncertain, joinLines, endsParagraph } from './text.js';
 
 const BASE = import.meta.env.BASE_URL;
 let workerPromise = null;
@@ -47,10 +47,12 @@ function splitParagraph(par, left, right) {
   const width = right - left;
   const groups = [];
   let cur = [];
-  for (const l of lines) {
+  const txt = (l) => l.words.map((w) => w.text).join(' ');
+  lines.forEach((l, i) => {
     cur.push(l);
-    if (l.bbox.x1 < right - width * 0.18) { groups.push(cur); cur = []; }
-  }
+    const next = lines[i + 1];
+    if (l.bbox.x1 < right - width * 0.18 && (!next || endsParagraph(txt(l), txt(next)))) { groups.push(cur); cur = []; }
+  });
   if (cur.length) groups.push(cur);
   return groups;
 }
@@ -88,6 +90,12 @@ export async function readPage(canvas, page, progress) {
         const lines = group.map((l) => l.words.map(cleanWord).filter(Boolean));
         const tokens = joinLines(lines);
         if (!tokens.length) continue;
+        // frammenti senza senso (resti di loghi o di zone coperte a metà): confidenza media
+        // molto bassa, oppure solo pezzetti di 1-3 caratteri poco sicuri → si scartano
+        const confs = group.flatMap((l) => l.words.filter((w) => w.text.trim()).map((w) => w.confidence));
+        const mean = confs.reduce((a, c) => a + c, 0) / Math.max(1, confs.length);
+        const allShort = tokens.every((w) => w.t.replace(/[^\p{L}\p{N}]/gu, '').length <= 3);
+        if (mean < 40 || (allShort && mean < 70 && tokens.length > 1)) continue;
         const x0 = Math.min(...group.map((l) => l.bbox.x0)), x1 = Math.max(...group.map((l) => l.bbox.x1));
         const y0 = Math.min(...group.map((l) => l.bbox.y0)), y1 = Math.max(...group.map((l) => l.bbox.y1));
         items.push({ type: 'p', tokens, box: { x: x0 / W, y: y0 / H, w: (x1 - x0) / W, h: (y1 - y0) / H } });

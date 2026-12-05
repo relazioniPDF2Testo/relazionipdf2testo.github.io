@@ -6,10 +6,10 @@ import { openPdf, preparePage, pageForOcr } from './lib/pdf.js';
 import { canvasToBlob } from './lib/image.js';
 import { readPage, warmUp } from './lib/ocr.js';
 import { readDigitalPage } from './lib/textlayer.js';
-import { tokensToHtml } from './lib/text.js';
+import { tokensToHtml, fixLigatures } from './lib/text.js';
 import { detectColumns } from './lib/image.js';
 import { blocksFromEditor, blocksToHtml, blocksToText, blocksToDocx, blocksToMarkdown } from './lib/export.js';
-import { saveDoc, getDoc, deleteDoc, allDocs, daysLeft, cleanup, askPersistence } from './lib/store.js';
+import { saveDoc, getDoc, deleteDoc, allDocs, daysLeft, cleanup, askPersistence, keepDays, setKeepDays } from './lib/store.js';
 
 const $ = (id) => document.getElementById(id);
 const S = { step: 1, doc: null, pdf: null, urls: [], imgs: [], cur: 0, mode: 'copri', sel: -1, hist: {}, busy: false, z2: 1, z3: 1, hi: {} };
@@ -60,9 +60,9 @@ async function renderRecent() {
   $('wipe').hidden = !docs.length;
   if (!docs.length) { box.innerHTML = '<p class="empty">Qui compariranno i documenti che hai già letto.</p>'; return; }
   box.innerHTML = docs.map((d) => {
-    const n = daysLeft(d);
-    return `<div class="row"><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26"><path d="M6 2h9l5 5v15H6z" fill="none" stroke="#D02008" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12h8M9 16h8" stroke="#D02008" stroke-width="1.8"/></svg>
-      <div class="meta"><div class="name"></div><div class="when">Aperto il ${fmtDay(d.lastOpened)}. Si cancella ${n === 0 ? 'oggi' : n === 1 ? 'domani' : `tra ${n} giorni`}.</div></div>
+    const n = daysLeft(d), k = keepDays();
+    return `<div class="row"><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26"><path d="M6 2h9l5 5v15H6z" fill="none" stroke="#1F44B8" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12h8M9 16h8" stroke="#1F44B8" stroke-width="1.8"/></svg>
+      <div class="meta"><div class="name"></div><div class="when">Aperto il ${fmtDay(d.lastOpened)}. ${k === 0 ? 'Si cancella alla chiusura.' : `Si cancella ${n === 0 ? 'oggi' : n === 1 ? 'domani' : `tra ${n} giorni`}.`}</div></div>
       <button class="btn" type="button" data-open="${d.id}">Riapri</button>
       <button class="btn quiet" type="button" data-del="${d.id}">Elimina</button></div>`;
   }).join('');
@@ -79,6 +79,7 @@ async function renderRecent() {
 }
 
 function closeDoc() {
+  try { S.pdf?.destroy(); } catch { /* già chiuso */ }
   S.urls.forEach((u) => URL.revokeObjectURL(u));
   Object.values(S.hi).forEach((p) => p.then((u) => u && URL.revokeObjectURL(u)));
   Object.assign(S, { doc: null, pdf: null, urls: [], imgs: [], cur: 0, sel: -1, hist: {}, hi: {}, z2: 1, z3: 1 });
@@ -101,8 +102,9 @@ async function handleFile(file) {
     return;
   }
   setBusy1(true, 0, 'Apertura del documento…');
+  let pdf = null;
   try {
-    const pdf = await openPdf(file);
+    pdf = await openPdf(file);
     const pages = [];
     for (let i = 1; i <= pdf.numPages; i++) {
       setBusy1(true, (i - 1) / pdf.numPages, `Preparo la pagina ${i} di ${pdf.numPages}…`);
@@ -123,8 +125,11 @@ async function handleFile(file) {
     go(2);
   } catch (e) {
     console.error(e);
+    try { if (pdf && pdf !== S.pdf) pdf.destroy(); } catch { /* niente */ }
     setBusy1(false);
-    $('err1').textContent = 'Questo PDF non si apre. Prova con un altro file, oppure riesporta il PDF dallo scanner.';
+    $('err1').textContent = e?.name === 'PasswordException'
+      ? 'Questo PDF è protetto da password. Aprilo, salvalo senza password e riprova.'
+      : 'Questo PDF non si apre. Prova con un altro file, oppure riesporta il PDF dallo scanner.';
   } finally {
     $('file').value = '';
   }
@@ -157,6 +162,26 @@ async function reopen(id) {
 // opzione "esclusione automatica": ricordata su questo computer, spenta di default
 try { $('autoCover').checked = localStorage.getItem('autoCover') === '1'; } catch { /* nessuna memoria */ }
 $('autoCover').addEventListener('change', (e) => { try { localStorage.setItem('autoCover', e.target.checked ? '1' : '0'); } catch { /* facoltativo */ } });
+
+// conservazione dei documenti scelta dall'utente
+function showKeep() {
+  const k = keepDays();
+  $('keepSel').value = String(k);
+  $('keepNote').textContent = k === 0
+    ? 'I documenti restano solo finché il sito è aperto: alla prossima apertura vengono cancellati.'
+    : `Ogni documento si cancella da solo ${k} giorni dopo l'ultima apertura.`;
+}
+$('keepSel').addEventListener('change', async (e) => {
+  setKeepDays(Number(e.target.value));
+  showKeep();
+  await cleanup(S.doc?.id).catch(() => {});
+  renderRecent();
+});
+showKeep();
+// con "non conservare", alla chiusura si prova già a cancellare (alla riapertura comunque si ripulisce)
+window.addEventListener('pagehide', () => { if (keepDays() === 0) cleanup().catch(() => {}); });
+// avviso se si chiude il sito mentre sta leggendo
+window.addEventListener('beforeunload', (e) => { if (S.busy) { e.preventDefault(); e.returnValue = ''; } });
 
 const drop = $('drop');
 $('file').addEventListener('change', (e) => handleFile(e.target.files[0]));
@@ -332,7 +357,7 @@ function drawZones() {
   $('info').textContent = info;
   $('hint').textContent = S.mode === 'copri'
     ? 'Tieni premuto il mouse e trascina sopra le parti da non leggere.'
-    : 'Disegna un rettangolo attorno alla tabella. Poi sposta le linee blu tra una colonna e l\'altra.';
+    : 'Disegna un rettangolo attorno alla tabella. Poi sposta le linee verdi tra una colonna e l\'altra.';
   $('addCol').hidden = !(S.mode === 'tabella' && p.tables.length);
   $('undo').disabled = !(S.hist[S.cur] && S.hist[S.cur].length);
 }
@@ -391,6 +416,7 @@ layer.addEventListener('pointermove', (e) => {
   draw.r = { x: Math.min(s.x, p.x), y: Math.min(s.y, p.y), w: Math.abs(p.x - s.x), h: Math.abs(p.y - s.y) };
   Object.assign(draw.ghost.style, { left: pct(draw.r.x), top: pct(draw.r.y), width: pct(draw.r.w), height: pct(draw.r.h) });
 });
+layer.addEventListener('pointercancel', () => { if (draw) { draw.ghost.remove(); draw = null; } });
 layer.addEventListener('pointerup', () => {
   if (!draw) return;
   const r = draw.r;
@@ -427,6 +453,7 @@ function startColDrag(e, ti, ci, zone) {
   const up = () => { h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); changed(); };
   h.addEventListener('pointermove', move);
   h.addEventListener('pointerup', up);
+  h.addEventListener('pointercancel', up, { once: true });
 }
 
 document.querySelectorAll('.tool').forEach((b) => b.addEventListener('click', () => {
@@ -505,6 +532,7 @@ $('read').addEventListener('click', async () => {
     d.result = { pages };
     d.html = null;
     d.stale = false;
+    d.ligaFixed = true;
     await saveDoc(d);
     S.busy = false;
     $('read').disabled = false;
@@ -537,8 +565,22 @@ function buildHtml(result) {
   }).join('');
 }
 
+function repairLigatures(d) {
+  if (d.ligaFixed) return;
+  for (const items of d.result.pages) {
+    for (const it of items || []) {
+      const fix = (toks) => toks.forEach((w) => { w.t = fixLigatures(w.t); });
+      if (it.type === 'p') fix(it.tokens); else it.rows.forEach((r) => r.forEach(fix));
+    }
+  }
+  if (d.html) d.html = fixLigatures(d.html);
+  d.ligaFixed = true;
+  saveSoon();
+}
+
 function enterResult() {
   const d = S.doc;
+  repairLigatures(d);
   $('msg3').textContent = '';
   left.innerHTML = d.result.pages.map((items, p) => (items ? `<div class="rpage" data-k="pg-${p}"><img src="${S.urls[p]}" alt="Pagina ${p + 1}" data-p="${p}">${
     items.map((it, i) => `<div class="anchor" data-k="${p}-${i}" style="left:${pct(it.box.x)};top:${pct(it.box.y)};width:${pct(it.box.w)};height:${pct(it.box.h)}"></div>`).join('')}</div>` : '')).join('');
@@ -605,6 +647,12 @@ editor.addEventListener('input', () => {
   }
   S.doc.html = editor.innerHTML;
   saveSoon();
+});
+
+editor.addEventListener('paste', (e) => {
+  e.preventDefault();
+  const text = e.clipboardData?.getData('text/plain') || '';
+  document.execCommand('insertText', false, text);
 });
 
 $('copy').addEventListener('click', async () => {

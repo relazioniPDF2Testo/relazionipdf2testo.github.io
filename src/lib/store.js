@@ -1,7 +1,15 @@
 // Archivio dei documenti nel browser (IndexedDB). Nulla lascia il computer.
-// Ogni documento si cancella da solo 30 giorni dopo l'ultima apertura.
+// Conservazione scelta dall'utente (minimizzazione, art. 5 GDPR): 30 giorni, 7 giorni
+// o nessuna (i documenti si cancellano alla chiusura / alla riapertura del sito).
 
-export const KEEP_DAYS = 30;
+export const KEEP_CHOICES = [30, 7, 0];
+export function keepDays() {
+  try {
+    const v = Number(localStorage.getItem('keepDays'));
+    return KEEP_CHOICES.includes(v) && localStorage.getItem('keepDays') !== null ? v : 30;
+  } catch { return 30; }
+}
+export function setKeepDays(v) { try { localStorage.setItem('keepDays', String(v)); } catch { /* facoltativo */ } }
 const DAY = 24 * 60 * 60 * 1000;
 let dbp = null;
 
@@ -34,12 +42,17 @@ export const deleteDoc = (id) => tx('readwrite', (s) => s.delete(id));
 export const allDocs = () => tx('readonly', (s) => s.getAll());
 
 export function daysLeft(doc) {
-  return Math.max(0, Math.ceil((doc.lastOpened + KEEP_DAYS * DAY - Date.now()) / DAY));
+  return Math.max(0, Math.ceil((doc.lastOpened + keepDays() * DAY - Date.now()) / DAY));
 }
 
-export async function cleanup() {
+// Elimina i documenti scaduti; con conservazione 0 elimina tutti tranne quello aperto adesso.
+export async function cleanup(keepId = null) {
   const docs = await allDocs();
-  for (const d of docs) if (Date.now() - d.lastOpened > KEEP_DAYS * DAY) await deleteDoc(d.id);
+  const k = keepDays();
+  for (const d of docs) {
+    if (d.id === keepId) continue;
+    if (k === 0 || Date.now() - d.lastOpened > k * DAY) await deleteDoc(d.id);
+  }
 }
 
 export async function askPersistence() {

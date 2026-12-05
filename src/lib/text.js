@@ -64,3 +64,33 @@ export function tokensToHtml(tokens) {
     .map((w) => (w.u ? `<mark title="Controlla questa parola sul documento">${esc(w.t)}</mark>` : esc(w.t)))
     .join(' ');
 }
+
+// Legature dei font tipo Calibri salvate da Word in PDF con una mappa sbagliata:
+// "ti" esce come Ɵ, "tt" come Ʃ, "ft" come Ō, "ff" come ī, "fl" come Ň (e i sosia greci Θ, Σ).
+// Si correggono solo dentro le parole, cioè vicino a una lettera minuscola.
+const LIGA = { 'Ɵ': 'ti', 'Θ': 'ti', 'Ʃ': 'tt', 'Σ': 'tt', 'Ō': 'ft', 'ī': 'ff', 'Ň': 'fl' };
+const LOWER = 'a-zàáèéìíòóùú';
+const LIGA_RE = new RegExp(`(?<=[${LOWER}])[${Object.keys(LIGA).join('')}]|[${Object.keys(LIGA).join('')}](?=[${LOWER}])`, 'g');
+export function fixLigatures(s) {
+  return s
+    .replace(/[\uFB00-\uFB06]/g, (c) => c.normalize('NFKC')) // ﬀ ﬁ ﬂ ﬃ ﬄ ﬅ ﬆ standard
+    .replace(LIGA_RE, (c) => LIGA[c]);
+}
+
+// Testo estratto inutilizzabile: caratteri privati del font, sostituzioni �, controlli.
+// Se sono troppi, la pagina si legge con l'OCR come una scansione.
+export function looksGarbled(text) {
+  const t = text.replace(/\s/g, '');
+  if (!t.length) return false;
+  const bad = (t.match(/[\uE000-\uF8FF\uFFFD\u0000-\u001F]/g) || []).length;
+  const letters = (t.match(/[A-Za-zÀ-ÿ0-9]/g) || []).length;
+  return bad / t.length > 0.02 || letters / t.length < 0.5;
+}
+
+// Una riga corta chiude il paragrafo solo se finisce con la punteggiatura di fine frase
+// oppure se la riga dopo comincia con maiuscola o numero ("Paziente: …" / "Visita del …").
+// Così "…amlodipina 5 mg" + "la sera." restano nello stesso paragrafo.
+export function endsParagraph(lineText, nextText) {
+  if (/[.:;!?]["»”)]?$/.test(lineText.trim())) return true;
+  return /^["«“(]?[A-ZÀ-Ý0-9]/.test((nextText || '').trim());
+}

@@ -7,10 +7,10 @@
   <!-- Privacy by design: il browser può contattare solo questo sito; nessun dato può essere inviato altrove. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#D02008">
+  <meta name="theme-color" content="#1F44B8">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <title>Relazioni: dal PDF al testo</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='26' rx='2' fill='%23D02008'/%3E%3Crect x='10' y='10' width='12' height='2' fill='%23fff'/%3E%3Crect x='10' y='15' width='12' height='2' fill='%23fff'/%3E%3Crect x='10' y='20' width='8' height='2' fill='%23F67F00'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='26' rx='2' fill='%231F44B8'/%3E%3Crect x='10' y='10' width='12' height='2' fill='%23fff'/%3E%3Crect x='10' y='15' width='12' height='2' fill='%23fff'/%3E%3Crect x='10' y='20' width='8' height='2' fill='%23D98E04'/%3E%3C/svg%3E">
 </head>
 <body>
   <div class="app">
@@ -48,7 +48,15 @@
         </div>
         <p class="err" id="err1" role="alert"></p>
         <h2 class="h2">Documenti recenti</h2>
-        <p class="note">Ogni documento si cancella da solo 30 giorni dopo l'ultima apertura.</p>
+        <div class="keep">
+          <label for="keepSel">Conserva i documenti su questo computer:</label>
+          <select id="keepSel">
+            <option value="30">per 30 giorni</option>
+            <option value="7">per 7 giorni</option>
+            <option value="0">no, cancellali quando chiudo</option>
+          </select>
+        </div>
+        <p class="note" id="keepNote"></p>
         <div id="recent"></div>
         <button class="btn quiet" id="wipe" type="button" hidden>Elimina tutti i documenti da questo computer</button>
       </section>
@@ -78,7 +86,7 @@
                 <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><rect x="3" y="6" width="18" height="12" rx="1.5" fill="#4A4A4A"/><path d="M7 12h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Copri
               </button>
               <button class="tool" data-mode="tabella" type="button">
-                <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><rect x="3" y="5" width="18" height="14" rx="1.5" fill="none" stroke="#1E4FD6" stroke-width="2"/><path d="M3 10h18M10 5v14M16 5v14" stroke="#1E4FD6" stroke-width="2"/></svg>Tabella
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><rect x="3" y="5" width="18" height="14" rx="1.5" fill="none" stroke="#0E7C6B" stroke-width="2"/><path d="M3 10h18M10 5v14M16 5v14" stroke="#0E7C6B" stroke-width="2"/></svg>Tabella
               </button>
             </div>
             <p class="hint" id="hint"></p>
@@ -116,7 +124,7 @@
           </div>
           <div class="col">
             <div class="lab-row"><p class="lab">Testo letto, puoi correggerlo qui</p></div>
-            <div class="pane editor" id="editor" contenteditable="true" spellcheck="false"></div>
+            <div class="pane editor" id="editor" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Testo letto, modificabile"></div>
           </div>
         </div>
       </section>
@@ -127,8 +135,9 @@
     <ul class="plist">
       <li><strong>Tutto avviene su questo computer.</strong> Il PDF, la lettura del testo (OCR) e i file Word e Markdown vengono elaborati dal browser. Nessun documento e nessun testo viene inviato a server, a GitHub o ad altri.</li>
       <li><strong>Il sito non può inviare dati altrove:</strong> una regola di sicurezza del browser (Content Security Policy) gli permette di collegarsi solo a sé stesso.</li>
-      <li><strong>Cosa resta salvato:</strong> i documenti caricati e il testo, nella memoria del browser di questo computer, per 30 giorni dall'ultima apertura. Poi si cancellano da soli. Puoi eliminarli prima con "Elimina" o "Elimina tutti i documenti".</li>
-      <li><strong>Nessun cookie, nessun tracciamento, nessuna statistica.</strong> Il browser ricorda solo l'impostazione "Esclusione automatica" e conserva una copia del sito per funzionare offline.</li>
+      <li><strong>Cosa resta salvato:</strong> i documenti caricati e il testo, nella memoria del browser di questo computer, per il tempo che scegli nella prima schermata: 30 giorni, 7 giorni dall'ultima apertura, oppure niente (si cancellano alla chiusura). Puoi eliminarli prima con "Elimina" o "Elimina tutti i documenti".</li>
+      <li><strong>Proteggi il computer:</strong> questi dati sono protetti come gli altri file del computer. Usa una password di accesso e, se possibile, la cifratura del disco (FileVault su Mac, BitLocker su Windows).</li>
+      <li><strong>Nessun cookie, nessun tracciamento, nessuna statistica.</strong> Il browser ricorda solo le due impostazioni della prima schermata e conserva una copia del sito per funzionare offline.</li>
       <li><strong>Il sito è ospitato da GitHub Pages.</strong> Quando lo apri con internet, GitHub riceve come per ogni sito l'indirizzo IP del computer, ma non i documenti. I file Word e Markdown scaricati restano nella cartella Download.</li>
     </ul>
     <form method="dialog"><button class="btn primary big" type="submit">Ho capito</button></form>

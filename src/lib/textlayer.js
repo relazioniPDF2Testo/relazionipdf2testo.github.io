@@ -2,7 +2,7 @@
 // senza OCR (è esatto, niente parole incerte). Serve solo a ricostruire righe,
 // paragrafi e tabelle dalle posizioni dei pezzi di testo.
 import * as pdfjs from 'pdfjs-dist';
-import { joinLines } from './text.js';
+import { joinLines, fixLigatures, looksGarbled, endsParagraph } from './text.js';
 
 const SHOW_TEXT = new Set([pdfjs.OPS.showText, pdfjs.OPS.showSpacedText, pdfjs.OPS.nextLineShowText, pdfjs.OPS.nextLineSetSpacingShowText]);
 
@@ -11,8 +11,9 @@ const SHOW_TEXT = new Set([pdfjs.OPS.showText, pdfjs.OPS.showSpacedText, pdfjs.O
 // trattiamo come scansioni, così si rileggono col nostro OCR e si vedono le parole incerte.
 export async function hasVisibleText(page) {
   const tc = await page.getTextContent();
-  const chars = tc.items.reduce((n, it) => n + (it.str ? it.str.replace(/\s/g, '').length : 0), 0);
-  if (chars < 20) return false;
+  const all = tc.items.map((it) => it.str || '').join(' ');
+  const chars = all.replace(/\s/g, '').length;
+  if (chars < 20 || looksGarbled(fixLigatures(all))) return false;
   const ops = await page.getOperatorList();
   let mode = 0, visible = 0;
   const stack = [];
@@ -69,7 +70,7 @@ function toLines(ps) {
       }
       s += it.t;
     });
-    l.words = s.split(/\s+/).filter(Boolean).map((t) => ({ t, u: false }));
+    l.words = fixLigatures(s).split(/\s+/).filter(Boolean).map((t) => ({ t, u: false }));
   }
   return lines;
 }
@@ -90,7 +91,8 @@ function toParagraphs(lines) {
     if (cur.length) {
       const prev = lines[i - 1];
       const gap = l.base - prev.base;
-      const shortPrev = prev.x1 < right - (right - left) * 0.18;
+      const lineText = (x) => x.words.map((w) => w.t).join(' ');
+      const shortPrev = prev.x1 < right - (right - left) * 0.18 && endsParagraph(lineText(prev), lineText(l));
       if (gap > typical * 1.45 || shortPrev) { groups.push(cur); cur = []; }
     }
     cur.push(l);
@@ -114,7 +116,7 @@ function toTable(ps, tb) {
       const xc = ((it.x0 + it.x1) / 2 - tb.x) / tb.w;
       let k = 0;
       while (k < tb.cols.length && xc > tb.cols[k]) k++;
-      cells[k].push(...it.t.split(/\s+/).filter(Boolean).map((t) => ({ t, u: false })));
+      cells[k].push(...fixLigatures(it.t).split(/\s+/).filter(Boolean).map((t) => ({ t, u: false })));
     }
     if (rows.length && !cells[0].length) rows[rows.length - 1].forEach((c, k) => c.push(...cells[k]));
     else rows.push(cells);

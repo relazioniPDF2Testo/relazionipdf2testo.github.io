@@ -17,7 +17,7 @@ I documenti restano nell'archivio del browser (IndexedDB) e si cancellano da sol
 
 - **Nessun trattamento lato server**: PDF, OCR ed export avvengono nel browser. Il sito non ha backend.
 - **Nessuna uscita di dati possibile**: la Content Security Policy in `index.html` permette connessioni solo verso il sito stesso (`connect-src 'self'`), niente CDN, font esterni o servizi terzi; `referrer` disattivato.
-- **Conservazione limitata**: documenti e testo restano nel browser per 30 giorni dall'ultima apertura; si possono eliminare singolarmente o tutti insieme.
+- **Conservazione limitata**: documenti e testo restano nel browser per 30 o 7 giorni dall'ultima apertura, oppure solo finché il sito è aperto (scelta nella prima schermata); si possono eliminare singolarmente o tutti insieme.
 - **Nessun cookie, tracciamento o statistica**. In `localStorage` c'è solo la preferenza "Esclusione automatica"; la cache del service worker contiene solo i file del sito.
 - **Hosting**: GitHub Pages riceve, come per ogni sito, l'indirizzo IP di chi lo apre, mai i documenti.
 - L'informativa breve è nella finestra "I documenti restano su questo computer" in alto a destra.
